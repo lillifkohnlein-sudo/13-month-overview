@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>13-month calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --card:#FFE6EE; --ring:#F9CADB; --ink:#A83F6A; --muted:#AE4A72; --dayink:#9A3560;
+  --accent:#DB6A95; --pill:#FBCFDF; --pillnow:#F4A0C0; --pillink:#6B2447; --lav:#F6B3CD;
+  box-sizing:border-box; color-scheme:light dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:transparent}
+body{color:var(--ink);font-family:"Nunito","Trebuchet MS",system-ui,sans-serif;font-weight:700;padding:4px}
+.top{display:flex;align-items:center;gap:14px;margin:0 0 14px 4px}
+.year{margin:0;font-family:"Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:700;font-size:clamp(40px,8vw,64px);line-height:1;color:var(--accent)}
+.nav{display:flex;gap:8px}
+.nav button{width:36px;height:36px;border:0;border-radius:50%;background:var(--pill);color:var(--pillink);font:800 18px "Nunito",sans-serif;cursor:pointer}
+.nav button:hover{background:var(--pillnow)}
+.note{margin:0 0 16px 4px;font-size:14px;color:var(--muted);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.month{background:var(--card);border-radius:26px;padding:12px 10px 10px;box-shadow:0 0 0 4px var(--ring) inset}
+.month.now{box-shadow:0 0 0 4px var(--accent) inset}
+.mh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 6px;margin:0 2px 8px}
+.mh h2{white-space:nowrap;margin:0;font-family:"Bagel Fat One","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:400;font-size:21px;color:var(--accent);line-height:1}
+.mh span{white-space:nowrap;font-size:11px;color:var(--muted);font-weight:700}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.dow{font-size:11px;text-align:center;color:var(--muted);padding:2px 0 4px;font-weight:800}
+.d{position:relative;text-align:center;padding:4px 0 3px;border-radius:9px;background:var(--pill);color:var(--dayink);font-size:12px;line-height:1.1;min-height:30px}
+.d small{display:block;font-size:8px;font-weight:800;color:var(--accent);margin-top:1px;text-transform:uppercase;letter-spacing:.3px}
+.d.we{background:var(--lav);color:#8A2D58}
+.d.we small{color:#B8426F}
+.d.today{background:var(--accent);color:#fff;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent)}
+.d.today small{color:#fff}
+
+@media(max-width:1250px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.d{min-height:36px;font-size:13px}.mh h2{font-size:24px}}
+@media(max-width:520px){.grid{grid-template-columns:1fr;gap:14px}.month{padding:14px 14px 12px}.d{min-height:42px;font-size:15px;border-radius:11px}.d small{font-size:9px}.dow{font-size:12px}.mh h2{font-size:28px}.mh span{font-size:13px}.wk{gap:4px}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1 class="year" id="year"></h1>
+  <div class="nav"><button id="prev" aria-label="Previous year">&lsaquo;</button><button id="next" aria-label="Next year">&rsaquo;</button></div>
+</div>
+<p class="note" id="note"></p>
+<div class="grid" id="grid"></div>
+<script>
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+var DAY=864e5;
+function firstMonday(y){
+  var jan1=new Date(Date.UTC(y,0,1)).getUTCDay(), nd=jan1===0?7:jan1;
+  return Date.UTC(y,0,1+(8-nd)%7);
+}
+function fmt(t){var d=new Date(t);return MON[d.getUTCMonth()]+" "+d.getUTCDate();}
+var now=new Date(), todayUTC=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+var Y=now.getFullYear(); if(todayUTC<firstMonday(Y)) Y--;
+function render(){
+  var s=firstMonday(Y), nxt=firstMonday(Y+1), end=s+363*DAY;
+  document.getElementById("year").textContent=Y;
+  var note="Starts Monday "+fmt(s)+", "+Y+" \u00B7 ends "+fmt(end)+", "+new Date(end).getUTCFullYear();
+  if(nxt-end>DAY) note+=" \u00B7 Year days (off days): "+fmt(end+DAY)+" to "+fmt(nxt-DAY);
+  document.getElementById("note").textContent=note;
+  var h="";
+  for(var m=0;m<13;m++){
+    var ms=s+m*28*DAY, me=ms+27*DAY;
+    var cur=todayUTC>=ms&&todayUTC<=me;
+    h+='<section class="month'+(cur?' now':'')+'"><div class="mh"><h2>Month '+(m+1)+'</h2><span>'+fmt(ms)+' \u2013 '+fmt(me)+'</span></div><div class="wk">';
+    for(var i=0;i<7;i++) h+='<div class="dow">'+DOW[i]+'</div>';
+    for(var k=0;k<28;k++){
+      var t=ms+k*DAY, d=new Date(t), cls="d"+(k%7>=5?" we":"")+(t===todayUTC?" today":"");
+      var lab=(d.getUTCDate()===1||k===0)?"<small>"+MON[d.getUTCMonth()]+"</small>":"";
+      h+='<div class="'+cls+'">'+d.getUTCDate()+lab+'</div>';
+    }
+    h+='</div></section>';
+  }
+  document.getElementById("grid").innerHTML=h;
+}
+document.getElementById("prev").onclick=function(){Y--;render();};
+document.getElementById("next").onclick=function(){Y++;render();};
+render();
+</script>
+</body>
+</html>
